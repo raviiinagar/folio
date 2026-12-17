@@ -40,6 +40,14 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000). After setup, only the Uvico
 
 ## Generated portfolio
 
+Each portfolio opens with a header card that holds the name, headline, location and contact buttons, with links to every section present. The rest of the resume follows as cards:
+
+- **Projects** are numbered cards. A technology line such as `Tech: Python, FastAPI, SQLite` becomes a row of tags, bullets become a list, and project links become buttons.
+- **Skills** keep the resume's own categories. A line like `Languages: Python, SQL` becomes a label with a chip for each skill.
+- **Education, experience and achievements** show dates as labels. Numbers in descriptions, such as `78.6%`, `6.3M` or `200/200`, are set in bold. No text is added or reworded.
+
+On devices with a mouse or trackpad, cards lift with a gradient border, and chips and buttons fill with a blue-to-violet gradient on hover. Hover effects are off on touch screens, and all motion stops when the system asks for reduced motion. All styling is CSS embedded in the file. It uses no scripts, image files or web fonts.
+
 The two screenshots below show the same downloaded HTML file from **Try sample**, opened offline in Chrome.
 
 ### Desktop
@@ -54,7 +62,8 @@ The two screenshots below show the same downloaded HTML file from **Try sample**
 
 - [FastAPI](main.py) accepts the multipart upload with `python-multipart`, reads at most 5 MiB plus one byte from the uploaded file, checks the PDF signature and opens the document with PyMuPDF. It rejects encrypted, damaged and over-limit documents before extracting text.
 - [The parser](resume_parser.py) reads text, line coordinates, font changes and link annotations. It filters repeated page edges, separates clearly divided columns and recognizes whole-line headings and selected inline skills labels. Bullets, dates and font changes help group descriptions with their entries. Link coordinates distinguish projects that use the same caption.
-- [The Jinja2 template](templates/portfolio.html) escapes resume text and omits missing sections and their navigation. It embeds [local CSS](static/portfolio.css). The generated file needs no scripts, web fonts or server to display its content.
+- Lines that wrap at the right margin are joined back into one sentence or bullet. Icon-font glyphs, such as the envelope and phone icons in LaTeX templates, are ignored. A date on its own line becomes the entry's date. Link captions like `[GitHub]` are removed from the text and kept as buttons.
+- [The Jinja2 template](templates/portfolio.html) escapes resume text and omits missing sections and their navigation. Two filters in [main.py](main.py) bold numbers in descriptions and split skill lines into category and items, both after escaping. The template embeds [local CSS](static/portfolio.css). The generated file needs no scripts, web fonts or server to display its content.
 - [Vanilla JavaScript](static/app.js) uses the same HTML Blob for the sandboxed preview and the download. Internal anchors work offline. Following an external web link still requires a connection.
 
 ### Data and retention
@@ -113,7 +122,7 @@ The tests create a temporary local server on a free port when needed. They run i
 .venv/bin/python -m pytest --disable-plugin-autoload -q --tb=short
 ```
 
-All 55 tests passed on Windows and Ubuntu. The suite covers upload validation, recovery, escaping, links, section grouping and isolation between requests. [Fresh synthetic PDFs](tests/qa_pdfs.py) provide independent input for the [live HTTP tests](tests/test_portfolios.py). The installed Starlette test client emits one non-failing deprecation warning about httpx.
+All 55 tests passed on Windows (Python 3.12.0) and Ubuntu under WSL (Python 3.12.3). The suite covers upload validation, recovery, escaping, links, section grouping and isolation between requests. [Fresh synthetic PDFs](tests/qa_pdfs.py) provide independent input for the [live HTTP tests](tests/test_portfolios.py). The installed Starlette test client emits one non-failing deprecation warning about httpx.
 
 ### Optional browser checks
 
@@ -135,4 +144,4 @@ Install Chrome and a compatible ChromeDriver. Replace the driver path below with
 
 [The browser check](tools/browser_check.py) passed in headless Chrome 159 on Windows. It exercises uploads, retry, cancellation, keyboard controls, links and layout at 360, 768 and 1440 CSS pixels. It compares downloads with API responses, stops its server and opens the files offline. It refreshes [QA screenshots](screenshots/qa) separately from the three screenshots in this README. The mobile views use emulated viewport sizes.
 
-To reproduce the README images, capture the upload page at 1440 px, choose **Try sample**, then **Download HTML**. Open the downloaded file locally and take full-page screenshots at 1440 px and 390 px.
+To reproduce the README images, capture the upload page at 1440 px, choose **Try sample**, then **Download HTML**. Open the downloaded file locally and take full-page screenshots at 1440 px and 390 px. Keep the pointer off the page so no hover state is captured.
