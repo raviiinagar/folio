@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+artifacts/
+IIIT Kota-Work2Hire Full Stack Technical Assessment.pdf

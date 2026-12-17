@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>{{ p.name or 'Portfolio' }}{% if p.headline %} — {{ p.headline }}{% endif %}</title>
+  <style>{{ css|safe }}</style>
+</head>
+<body>
+{% set sections = [
+  ('about', 'About', 'About'),
+  ('projects', 'Projects', 'Selected projects'),
+  ('experience', 'Experience', 'Experience'),
+  ('skills', 'Skills', 'Technical skills'),
+  ('professional_skills', 'Professional skills', 'Professional skills'),
+  ('education', 'Education', 'Education'),
+  ('certifications', 'Certifications', 'Certifications'),
+  ('achievements', 'Achievements', 'Achievements'),
+  ('activities', 'Activities', 'Activities & leadership')
+] %}
+{% macro external(link) -%}
+  <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }} ↗</a>
+{%- endmacro %}
+<main class="portfolio">
+  <header class="hero">
+    <nav aria-label="Portfolio sections">
+      {% for key, label, title in sections if p[key] %}
+      <a href="#{{ key }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    {% if p.name %}<h1>{{ p.name }}</h1>{% endif %}
+    {% if p.headline %}<p class="headline">{{ p.headline }}</p>{% endif %}
+    {% for line in p.intro %}<p>{{ line }}</p>{% endfor %}
+    {% if p.email or p.phone or p.links %}
+    <div class="contact">
+      {% if p.email %}<a href="mailto:{{ p.email }}">{{ p.email }}</a>{% endif %}
+      {% if p.phone %}<a href="tel:{{ p.phone_href }}">{{ p.phone }}</a>{% endif %}
+      {% for link in p.links %}{{ external(link) }}{% endfor %}
+    </div>
+    {% endif %}
+  </header>
+  {% for key, label, title in sections if p[key] %}
+  <section id="{{ key }}">
+    <h2>{{ title }}</h2>
+    <div class="section-content">
+      {% if key == 'about' %}
+        {% for line in p.about %}<p>{{ line }}</p>{% endfor %}
+      {% elif key in ['skills', 'professional_skills'] %}
+        <ul class="skills">{% for line in p[key] %}<li>{{ line }}</li>{% endfor %}</ul>
+      {% else %}
+        {% for entry in p[key] %}
+        <article>
+          <div class="entry-heading">
+            {% if key == 'projects' %}<span class="project-number">{{ '%02d' | format(loop.index) }}</span>{% endif %}
+            {% if entry.title_url %}
+            <h3><a href="{{ entry.title_url }}" target="_blank" rel="noopener noreferrer">{{ entry.title }}</a></h3>
+            {% else %}
+            <h3>{{ entry.title }}</h3>
+            {% endif %}
+            {% if entry.date %}<span class="entry-date">{{ entry.date }}</span>{% endif %}
+          </div>
+          {% for line in entry.lines[1:] %}
+          <p class="source-line{% if line.startswith(('•', '- ')) %} bullet{% endif %}">{{ line }}</p>
+          {% endfor %}
+          {% if entry.links %}
+          <div class="entry-links">{% for link in entry.links %}{{ external(link) }}{% endfor %}</div>
+          {% endif %}
+        </article>
+        {% endfor %}
+      {% endif %}
+    </div>
+  </section>
+  {% endfor %}
+</main>
+</body>
+</html>

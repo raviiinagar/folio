@@ -1,0 +1,2 @@
+# Optional; the app and pytest suite do not require Selenium.
+selenium==4.38.0
