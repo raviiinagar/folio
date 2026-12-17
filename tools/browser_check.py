@@ -59,9 +59,14 @@ def no_errors(d):
 
 
 def capture(d, name):
-    size = d.execute_cdp_cmd("Page.getLayoutMetrics", {})["cssContentSize"]
+    metrics = d.execute_cdp_cmd("Page.getLayoutMetrics", {})
+    size, view = metrics["cssContentSize"], metrics["cssLayoutViewport"]
+    # Capturing beyond the viewport briefly resizes the page. On the result screen that leaves the
+    # preview iframe's mouse routing stale in Chrome, so later clicks inside it land on the wrong
+    # link. Only use it when the page is taller than the window.
+    beyond = size["height"] > view["clientHeight"] or size["width"] > view["clientWidth"]
     shot = d.execute_cdp_cmd("Page.captureScreenshot", {
-        "captureBeyondViewport": True, "clip": {**size, "scale": 1},
+        "captureBeyondViewport": beyond, "clip": {**size, "scale": 1},
     })
     (SHOTS / f"{name}.png").write_bytes(base64.b64decode(shot["data"]))
 
