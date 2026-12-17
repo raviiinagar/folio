@@ -32,7 +32,8 @@ def render(client, data):
 
 def visible(node):
     assert node is not None, "Missing portfolio element"
-    return " ".join(" ".join(node.itertext()).split())
+    # Inline tags such as <strong> add no visible space; block layout already has whitespace.
+    return " ".join("".join(node.itertext()).split())
 
 
 def articles(root, section):
@@ -52,8 +53,8 @@ def test_fresher_facts(client):
     nav = root.findall(".//nav/a")
     assert sorted(a.get("href") for a in nav) == sorted("#" + s for s in sections)
     assert all(visible(a) for a in nav)
-    skills = visible(root.find("./section[@id='skills']//ul"))
-    assert [v.strip() for v in skills.split(",")] == list(q.SKILLS)
+    chips = root.findall("./section[@id='skills']//li")
+    assert [visible(chip) for chip in chips] == list(q.SKILLS)
     # No extra hero text or sample projects from the upload page.
     assert visible(root.find("header")).endswith(q.STUDENT)
     assert set(articles(root, "projects")) == set(q.LABS)

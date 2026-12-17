@@ -291,7 +291,7 @@ def check_offline(d, downloads):
         for kind, file in downloads.items():
             d.get(file.as_uri())
             assert d.execute_script("return !navigator.onLine && location.protocol === 'file:'")
-            assert d.execute_script("return getComputedStyle(document.body).color") == "rgb(10, 20, 48)"
+            assert d.execute_script("return getComputedStyle(document.body).color") == "rgb(44, 58, 82)"  # --text in portfolio.css: the embedded stylesheet applied offline
             assert d.execute_script("return performance.getEntriesByType('resource').length") == 0
             check_portfolio(d, kind, None)
             capture(d, f"{kind}-{width}")

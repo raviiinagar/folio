@@ -20,57 +20,90 @@
   ('achievements', 'Achievements', 'Achievements'),
   ('activities', 'Activities', 'Activities & leadership')
 ] %}
+{% set lists = ['certifications', 'achievements', 'activities'] %}
+{% macro icon(kind) -%}
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  {%- if kind == 'mail' %}<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>
+  {%- elif kind == 'phone' %}<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>
+  {%- else %}<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>
+  {%- endif %}</svg>
+{%- endmacro %}
 {% macro external(link) -%}
-  <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }} ↗</a>
+  <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }} <span aria-hidden="true">↗</span></a>
+{%- endmacro %}
+{% macro body(lines) -%}
+  {% for line in lines %}
+    {% if line.startswith(('•', '- ')) %}
+      {% if loop.first or not loop.previtem.startswith(('•', '- ')) %}<ul class="points">{% endif %}
+      <li>{{ (line[1:] if line.startswith('•') else line[2:]).strip() | emphasize }}</li>
+      {% if loop.last or not loop.nextitem.startswith(('•', '- ')) %}</ul>{% endif %}
+    {% else %}
+      <p>{{ line | emphasize }}</p>
+    {% endif %}
+  {% endfor %}
 {%- endmacro %}
 <main class="portfolio">
   <header class="hero">
-    <nav aria-label="Portfolio sections">
-      {% for key, label, title in sections if p[key] %}
-      <a href="#{{ key }}">{{ label }}</a>
-      {% endfor %}
-    </nav>
+    <div class="topbar">
+      {% if p.name %}{% set words = p.name.split() %}<div class="mark" aria-hidden="true">{{ words[0][0] }}{% if words|length > 1 %}{{ words[-1][0] }}{% endif %}</div>{% endif %}
+      <nav aria-label="Portfolio sections">
+        {% for key, label, title in sections if p[key] %}
+        <a href="#{{ key }}">{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
     {% if p.name %}<h1>{{ p.name }}</h1>{% endif %}
     {% if p.headline %}<p class="headline">{{ p.headline }}</p>{% endif %}
-    {% for line in p.intro %}<p>{{ line }}</p>{% endfor %}
+    {% for line in p.intro %}<p class="meta">{{ line }}</p>{% endfor %}
     {% if p.email or p.phone or p.links %}
     <div class="contact">
-      {% if p.email %}<a href="mailto:{{ p.email }}">{{ p.email }}</a>{% endif %}
-      {% if p.phone %}<a href="tel:{{ p.phone_href }}">{{ p.phone }}</a>{% endif %}
-      {% for link in p.links %}{{ external(link) }}{% endfor %}
+      {% if p.email %}<a href="mailto:{{ p.email }}">{{ icon('mail') }}{{ p.email }}</a>{% endif %}
+      {% if p.phone %}<a href="tel:{{ p.phone_href }}">{{ icon('phone') }}{{ p.phone }}</a>{% endif %}
+      {% for link in p.links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ icon('link') }}{{ link.label }}</a>{% endfor %}
     </div>
     {% endif %}
   </header>
   {% for key, label, title in sections if p[key] %}
   <section id="{{ key }}">
     <h2>{{ title }}</h2>
-    <div class="section-content">
-      {% if key == 'about' %}
-        {% for line in p.about %}<p>{{ line }}</p>{% endfor %}
-      {% elif key in ['skills', 'professional_skills'] %}
-        <ul class="skills">{% for line in p[key] %}<li>{{ line }}</li>{% endfor %}</ul>
-      {% else %}
+    {% if key == 'about' %}
+      <div class="about">{% for line in p.about %}<p>{{ line | emphasize }}</p>{% endfor %}</div>
+    {% elif key in ['skills', 'professional_skills'] %}
+      <div class="skill-groups">
+        {% for group, items in p[key] | skill_groups %}
+        <div class="group{% if not group %} plain{% endif %}">
+          {% if group %}<span class="group-label">{{ group }}</span>{% endif %}
+          <ul class="chips">{% for item in items %}<li>{{ item }}</li>{% endfor %}</ul>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="entries{% if key in lists %} compact{% endif %}">
         {% for entry in p[key] %}
-        <article>
+        {% set head, colon, rest = entry.title.partition(': ') %}
+        {% set split = key in lists and colon and head|length <= 70 and not entry.title_url %}
+        <article class="card">
           <div class="entry-heading">
-            {% if key == 'projects' %}<span class="project-number">{{ '%02d' | format(loop.index) }}</span>{% endif %}
+            {% if key == 'projects' %}<span class="num">{{ '%02d' | format(loop.index) }}</span>{% endif %}
             {% if entry.title_url %}
             <h3><a href="{{ entry.title_url }}" target="_blank" rel="noopener noreferrer">{{ entry.title }}</a></h3>
+            {% elif split %}
+            <h3>{{ head }}</h3>
             {% else %}
             <h3>{{ entry.title }}</h3>
             {% endif %}
-            {% if entry.date %}<span class="entry-date">{{ entry.date }}</span>{% endif %}
+            {% if entry.date %}<span class="date">{{ entry.date }}</span>{% endif %}
           </div>
-          {% for line in entry.lines[1:] %}
-          <p class="source-line{% if line.startswith(('•', '- ')) %} bullet{% endif %}">{{ line }}</p>
-          {% endfor %}
+          {% if split %}<p class="lead-in">{{ rest | emphasize }}</p>{% endif %}
+          {% if entry.tags %}<ul class="tags">{% for tag in entry.tags %}<li>{{ tag }}</li>{% endfor %}</ul>{% endif %}
+          {{ body(entry.lines[1:]) }}
           {% if entry.links %}
           <div class="entry-links">{% for link in entry.links %}{{ external(link) }}{% endfor %}</div>
           {% endif %}
         </article>
         {% endfor %}
-      {% endif %}
-    </div>
+      </div>
+    {% endif %}
   </section>
   {% endfor %}
 </main>

@@ -1,3 +1,4 @@
+import re
 from functools import cache
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+from markupsafe import Markup, escape
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
@@ -16,6 +18,30 @@ BASE = Path(__file__).resolve().parent
 MAX_BYTES = 5 * 1024 * 1024
 app = FastAPI(title="Folio", docs_url=None, redoc_url=None)
 env = Environment(loader=FileSystemLoader(BASE / "templates"), autoescape=select_autoescape(["html"]))
+# Results such as "78.6%", "6.3M", "190+", "12s" or "200/200", already present in the resume text.
+METRIC = re.compile(r"(?<![\w./#&;-])(?:[~∼]?\d[\d,]*(?:\.\d+)?(?:%|\+|[KMB]\b|k\b|x\b|ms\b|s\b)"
+                    r"|\d{1,3}(?:,\d{3})+\b|\d+/\d+(?![\d/]))")
+
+
+def emphasize(text):
+    """Escape resume text, then bold the measurable results it already contains."""
+    return Markup(METRIC.sub(lambda m: f"<strong>{m.group()}</strong>", str(escape(text))))
+
+
+def skill_groups(lines):
+    """"Languages: Python, SQL" becomes ("Languages", ["Python", "SQL"]) for chip rendering."""
+    groups = []
+    for line in lines:
+        label, colon, rest = line.partition(":")
+        if not (colon and rest.strip() and len(label) <= 40):
+            label, rest = "", line
+        items = [x.strip(" .") for x in re.split(r"[,;](?![^()]*\))", rest) if x.strip(" .")]
+        groups.append((label.strip(), items))
+    return groups
+
+
+env.filters["emphasize"] = emphasize
+env.filters["skill_groups"] = skill_groups
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 app.mount("/samples", StaticFiles(directory=BASE / "samples"), name="samples")
 
